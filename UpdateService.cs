@@ -223,7 +223,7 @@ try {
         throw 'The installed update failed verification.'
     }
     Start-Process -FilePath $destination
-    Remove-Item -LiteralPath $backup -Force -ErrorAction SilentlyContinue
+    try { [IO.File]::Delete($backup) } catch {}
 } catch {
     $details = $_.Exception.Message
     if ($replaceStarted -and [IO.File]::Exists($backup)) {
@@ -252,8 +252,9 @@ try {
 } finally {
     if ($locked) { $mutex.ReleaseMutex() }
     if ($mutex) { $mutex.Dispose() }
-    Remove-Item -LiteralPath $source -Force -ErrorAction SilentlyContinue
+    try { [IO.File]::Delete($source) } catch {}
 }
+exit 0
 """;
         var start = new ProcessStartInfo
         {
