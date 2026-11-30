@@ -87,7 +87,9 @@ jobs:
             }
             if ($helper.ExitCode -ne 0) {
               $details = Get-Content -LiteralPath "$staged.log" -Raw -ErrorAction SilentlyContinue
-              Write-Error "Update helper failed with exit code $($helper.ExitCode). $details"
+              $annotation = ("Update helper failed with exit code $($helper.ExitCode). $details").Replace("%", "%25").Replace("`r", "%0D").Replace("`n", "%0A")
+              Write-Host "::error::$annotation"
+              throw "Update helper failed."
             }
             if ((Get-FileHash $destination).Hash -ne $env:DESKTYPE_UPDATE_HASH) { throw "Update executable was not installed." }
             if (Test-Path "$staged.backup") { throw "Successful replacement left a rollback backup." }
