@@ -240,7 +240,8 @@ try {
         }
     }
     $details = $details.Replace('\n', [Environment]::NewLine)
-    try { Set-Content -LiteralPath $log -Value $details } catch {}
+    try { [IO.File]::WriteAllText($log, $details) } catch {}
+    [Console]::Error.WriteLine($details)
     if ($env:DESKTYPE_UPDATE_HEADLESS -ne '1') {
         try {
             Add-Type -AssemblyName PresentationFramework

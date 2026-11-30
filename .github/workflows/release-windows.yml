@@ -80,13 +80,14 @@ jobs:
             $env:DESKTYPE_UPDATE_MUTEX = "Local\DesktypeSmoke-$([guid]::NewGuid())"
 
             $helper = Start-Process "$env:WINDIR/System32/WindowsPowerShell/v1.0/powershell.exe" `
-              -ArgumentList '-NoProfile', '-NonInteractive', '-EncodedCommand', $encoded -PassThru
+              -ArgumentList '-NoProfile', '-NonInteractive', '-EncodedCommand', $encoded `
+              -RedirectStandardError "$testDir/helper.err" -PassThru
             if (!$helper.WaitForExit(30000)) {
               $helper.Kill()
               throw "Update helper timed out."
             }
             if ($helper.ExitCode -ne 0) {
-              $details = Get-Content -LiteralPath "$staged.log" -Raw -ErrorAction SilentlyContinue
+              $details = Get-Content -LiteralPath "$testDir/helper.err" -Raw -ErrorAction SilentlyContinue
               $annotation = ("Update helper failed with exit code $($helper.ExitCode). $details").Replace("%", "%25").Replace("`r", "%0D").Replace("`n", "%0A")
               Write-Host "::error::$annotation"
               throw "Update helper failed."
