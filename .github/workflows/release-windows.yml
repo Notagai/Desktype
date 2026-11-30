@@ -56,7 +56,7 @@ jobs:
           if (!(Test-Path dist/publish/Desktype.exe)) { throw "Published EXE was not produced" }
           Copy-Item dist/publish/Desktype.exe dist/Desktype.exe
 
-      - name: Smoke-test replacement and restart on Windows
+      - name: Smoke-test replacement, restart, and rollback on Windows
         shell: pwsh
         timeout-minutes: 3
         run: |
@@ -95,6 +95,28 @@ jobs:
             if (Test-Path "$staged.backup") { throw "Successful replacement left a rollback backup." }
             $app = Get-Process Desktype -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $destination }
             if (!$app) { throw "The replaced Desktype executable did not stay running." }
+
+            $rollbackDestination = Join-Path $testDir 'Rollback.exe'
+            $rollbackStage = "$rollbackDestination.smoke.update"
+            Copy-Item "$env:WINDIR/System32/where.exe" $rollbackDestination
+            [IO.File]::WriteAllText($rollbackStage, 'Deliberately invalid Windows executable')
+            $env:DESKTYPE_UPDATE_SOURCE = $rollbackStage
+            $env:DESKTYPE_UPDATE_DESTINATION = $rollbackDestination
+            $env:DESKTYPE_UPDATE_HASH = (Get-FileHash $rollbackStage).Hash
+            $env:DESKTYPE_UPDATE_ORIGINAL_HASH = (Get-FileHash $rollbackDestination).Hash
+            $rollback = Start-Process "$env:WINDIR/System32/WindowsPowerShell/v1.0/powershell.exe" `
+              -ArgumentList '-NoProfile', '-NonInteractive', '-EncodedCommand', $encoded -PassThru
+            if (!$rollback.WaitForExit(30000)) {
+              $rollback.Kill()
+              throw "Rollback helper timed out."
+            }
+            $rollbackLog = Get-Content -LiteralPath "$rollbackStage.log" -Raw
+            if ($rollback.ExitCode -ne 1 -or
+                (Get-FileHash $rollbackDestination).Hash -ne $env:DESKTYPE_UPDATE_ORIGINAL_HASH -or
+                $rollbackLog -notmatch 'The previous executable was restored\.') {
+              Write-Host "::error::Rollback did not restore the verified original executable."
+              throw "Rollback check failed."
+            }
           }
           finally {
             Get-Process Desktype -ErrorAction SilentlyContinue |
