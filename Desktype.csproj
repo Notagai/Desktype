@@ -10,6 +10,9 @@
     <ApplicationIcon>logo\Desktype.ico</ApplicationIcon>
     <RootNamespace>Desktype</RootNamespace>
   </PropertyGroup>
+  <ItemGroup Condition="'$(PublishSingleFile)' == 'true' and '$(DesktypeUpdatePublicKey)' != ''">
+    <AssemblyMetadata Include="DesktypeUpdateKey" Value="$(DesktypeUpdatePublicKey)" />
+  </ItemGroup>
   <ItemGroup>
     <Resource Include="logo\Desktype Logo.png" />
     <Resource Include="logo\Desktype.ico" />

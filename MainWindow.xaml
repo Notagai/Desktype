@@ -6,7 +6,6 @@
         WindowStartupLocation="CenterScreen"
         Topmost="True"
         PreviewKeyDown="Window_PreviewKeyDown"
-        Closing="Window_Closing"
         Loaded="Window_Loaded"
         Background="#F5F2FB"
         FontFamily="Segoe UI">

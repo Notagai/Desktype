@@ -183,11 +183,6 @@ public partial class MainWindow : Window
         }
     }
 
-    private void Window_Closing(object? sender, CancelEventArgs e)
-    {
-        SaveSettings();
-    }
-
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
@@ -335,6 +330,8 @@ public partial class MainWindow : Window
     {
         // Let the first frame render and the input field become responsive before
         // starting the optional network update check.
+        if (!UpdateService.CanUpdate) return;
+
         Dispatcher.BeginInvoke(new Action(async () =>
             await CheckForUpdatesAsync(showUpToDate: false, startupCheck: true)),
             System.Windows.Threading.DispatcherPriority.ApplicationIdle);

@@ -7,6 +7,7 @@ Pushing a version tag such as `v1.0.0` triggers the Windows packaging workflow. 
 - **`Desktype.exe`** — portable, self-contained Windows x64 executable. It includes the .NET runtime and does not require a separate .NET installation.
 - **`Desktype-Setup.exe`** — per-user installer for Windows x64. It creates a Start Menu shortcut, optionally creates a desktop shortcut, and registers a normal Windows uninstaller. It installs under the current user's Local AppData and should not require administrator rights.
 - **`SHA256SUMS.txt`** — SHA-256 hashes for both downloads.
+- **`update-manifest.txt` and `update-manifest.sig`** — version and executable hash with a detached signature for the in-app updater.
 
 The workflow also uploads these files as a temporary GitHub Actions artifact for builds from branches and pull requests. Release assets are created only for version tags beginning with `v`.
 
@@ -24,9 +25,15 @@ Get-FileHash dist/Desktype.exe, dist/Desktype-Setup.exe -Algorithm SHA256
 
 ## In-app updates
 
-Desktype checks the latest published, non-prerelease GitHub Release at startup and offers to update when a newer version is available. Users can also select **Check updates** in the app. The updater downloads `Desktype.exe`, verifies its SHA-256 against `SHA256SUMS.txt`, while a popup displays download progress and verification status. Downloads have a 250 MiB size limit and a three-minute deadline. It then launches a small PowerShell helper that waits up to two minutes for Desktype to exit, creates and verifies a unique rollback backup, replaces the running executable, verifies the installed file, and restarts it. If installation fails, the helper restores and verifies the backup when possible. This supports both the portable executable and the per-user installed executable without requiring administrator rights. The app does not install an update without the user's confirmation. The input box is limited to 50,000 characters. CRLF and lone-CR line endings are normalized to LF before typing, and status progress updates are throttled for large inputs.
+Official Windows builds check the latest stable GitHub Release and offer any newer version. The updater verifies an RSA-PSS/SHA-256 signature with a public key embedded at build time. The signed manifest binds the release tag to the exact SHA-256 of the executable. The updater streams the executable with an inactivity timeout and no fixed download-size or total-duration cap.
 
-Update checks require an internet connection to the public GitHub Releases API. If GitHub is unavailable, the current app remains usable.
+After confirmation, the update stages next to the running executable. A PowerShell helper waits for the app to exit, rechecks the file hashes, replaces the executable with a rollback backup, and requests a restart. The install directory must be writable by the current user and support file replacement. This applies to portable copies and the default per-user install.
+
+### Configure release signing
+
+Generate a dedicated RSA key of at least 3072 bits using a trusted local key-management tool. Store Base64-encoded DER SubjectPublicKeyInfo in the GitHub Actions repository variable `DESKTYPE_UPDATE_PUBLIC_KEY`. Store the matching Base64-encoded DER PKCS#8 private key in the Actions secret `DESKTYPE_UPDATE_PRIVATE_KEY`. The release workflow verifies that the keys match, embeds the public key, and signs `update-manifest.txt` after packaging. Keep the same key across releases and retain a secure backup. Changing the embedded key requires users to install a new trusted build manually.
+
+For the first upgrade from a legacy build, install the new release manually to establish the embedded key. Source and branch builds without an embedded key can run locally, and their updater reports that an official build is required.
 
 ## Download and verification
 
@@ -55,7 +62,7 @@ This automation is a packaging setup, not a legal certification. Before distribu
 
 - Choose and publish a software license only if you have the rights to grant it; do not assume that a public GitHub repository automatically grants reuse rights.
 - Review third-party dependency and .NET runtime licensing/notice requirements for the exact release.
-- Keep a privacy statement accurate. The app documentation says it has no backend, network connection, or external API; re-check that claim if features change.
+- Keep a privacy statement accurate. Describe the GitHub update check and local settings and history accurately.
 - Test installation, launch, upgrade-over-previous-version, and uninstall on a clean Windows 10/11 x64 machine before calling a release stable.
 - Test the portable EXE on a clean machine without the .NET runtime installed.
 - Review accessibility, security, and any consumer-protection or distribution requirements applicable to your jurisdiction and audience.
