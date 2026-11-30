@@ -71,6 +71,7 @@ jobs:
           try {
             Copy-Item "$env:WINDIR/System32/where.exe" $destination
             Copy-Item dist/Desktype.exe $staged
+            $env:DESKTYPE_UPDATE_HEADLESS = "1"
             $env:DESKTYPE_UPDATE_SOURCE = $staged
             $env:DESKTYPE_UPDATE_DESTINATION = $destination
             $env:DESKTYPE_UPDATE_PID = [string][int]::MaxValue
@@ -84,7 +85,10 @@ jobs:
               $helper.Kill()
               throw "Update helper timed out."
             }
-            if ($helper.ExitCode -ne 0) { throw "Update helper failed: $($helper.ExitCode)" }
+            if ($helper.ExitCode -ne 0) {
+              $details = Get-Content -LiteralPath "$staged.log" -Raw -ErrorAction SilentlyContinue
+              Write-Error "Update helper failed with exit code $($helper.ExitCode). $details"
+            }
             if ((Get-FileHash $destination).Hash -ne $env:DESKTYPE_UPDATE_HASH) { throw "Update executable was not installed." }
             if (Test-Path "$staged.backup") { throw "Successful replacement left a rollback backup." }
             $app = Get-Process Desktype -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $destination }

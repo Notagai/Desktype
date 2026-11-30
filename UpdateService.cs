@@ -231,10 +231,13 @@ try {
     }
     $details = $details.Replace('\n', [Environment]::NewLine)
     try { Set-Content -LiteralPath $log -Value $details } catch {}
-    try {
-        Add-Type -AssemblyName PresentationFramework
-        [System.Windows.MessageBox]::Show($details, 'Desktype update failed', 'OK', 'Warning') | Out-Null
-    } catch {}
+    if ($env:DESKTYPE_UPDATE_HEADLESS -ne '1') {
+        try {
+            Add-Type -AssemblyName PresentationFramework
+            [System.Windows.MessageBox]::Show($details, 'Desktype update failed', 'OK', 'Warning') | Out-Null
+        } catch {}
+    }
+    exit 1
 } finally {
     if ($locked) { $mutex.ReleaseMutex() }
     if ($mutex) { $mutex.Dispose() }
@@ -252,6 +255,7 @@ try {
         start.ArgumentList.Add("-NonInteractive");
         start.ArgumentList.Add("-EncodedCommand");
         start.ArgumentList.Add(Convert.ToBase64String(Encoding.Unicode.GetBytes(script)));
+        start.Environment.Remove("DESKTYPE_UPDATE_HEADLESS");
         start.Environment["DESKTYPE_UPDATE_SOURCE"] = staged;
         start.Environment["DESKTYPE_UPDATE_DESTINATION"] = destination;
         start.Environment["DESKTYPE_UPDATE_PID"] = processId.ToString(System.Globalization.CultureInfo.InvariantCulture);
