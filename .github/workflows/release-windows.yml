@@ -2,7 +2,7 @@ name: Build and release Windows app
 
 on:
   push:
-    branches: [main]
+    branches: [main, fix/signed-updater]
     tags: ["v*"]
   pull_request:
     branches: [main]
